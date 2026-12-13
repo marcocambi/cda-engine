@@ -2,22 +2,25 @@ import sys,csv
 def data_cleaner(filepath="data/raw_order.csv"):
   timestamps = []
   with open (filepath,"r",newline="") as file:
-    row = csv.reader(file)
-    for line in file:
-
-      row = []
+    reader = csv.reader(file)
+    i = 0
+    for row in reader:
+      if(i == 0):
+        i+=1
+      else:
+        if len(row) == 6:
       
-      if len(row) == 6:
-        timestamp,order_id,side,order_type,price,quantity = line.rstrip().split(",")
-        order = {}
-        order ["timestamp"] = timestamp
-        order ["order_id"] = order_id
-        timestamps.append(timestamp)
-      else:
-        return "Insert 6 arguments in the CSV file "
-    timestamps.sort()
-    for timestamp in timestamps:
-      if(timestamp < 0):
-        return "Timestamp must be greater than 0"
-      else:
-
+          order = {}
+          order ["timestamp"] = row[0]
+          order ["order_id"] = row[1]
+          try:
+            ts = int(row[0])
+            if(ts>0):
+              timestamps.append(ts)
+            else:
+              print("Insert 6 arguments in the CSV file ")
+            timestamps.sort()
+            for timestamp in timestamps:
+                order.index(timestamp)
+          except ValueError:
+            print("Only numbers in the first column")      
