@@ -1,26 +1,85 @@
-import sys,csv
+import csv
+import sys
+
+
 def data_cleaner(filepath="data/raw_order.csv"):
-  timestamps = []
-  with open (filepath,"r",newline="") as file:
+  accepted = []
+  rejected = []
+  seen_ids = set()
+
+  with open(filepath, "r", newline="", encoding="utf-8") as file:
     reader = csv.reader(file)
-    i = 0
-    for row in reader:
-      if(i == 0):
-        i+=1
-      else:
-        if len(row) == 6:
-      
-          order = {}
-          order ["timestamp"] = row[0]
-          order ["order_id"] = row[1]
-          try:
-            ts = int(row[0])
-            if(ts>0):
-              timestamps.append(ts)
-            else:
-              print("Insert 6 arguments in the CSV file ")
-            timestamps.sort()
-            for timestamp in timestamps:
-                order.index(timestamp)
-          except ValueError:
-            print("Only numbers in the first column")      
+    for row_num, row in enumerate(reader, start=1):
+      if row_num == 1:
+        continue
+
+      if len(row) != 6:
+        oid = row[1].strip() if len(row) > 1 and row[1].strip() else "N/A"
+        rejected.append(
+            f"Row {row_num} | order_id={oid} | reason=Expected 6 columns"
+        )
+        continue
+
+      oid = row[1].strip()
+      if not oid:
+        rejected.append(
+            f"Row {row_num} | order_id=N/A | reason=Empty order_id"
+        )
+        continue
+
+      if oid in seen_ids:
+        rejected.append(
+            f"Row {row_num} | order_id={oid} | reason=Duplicate order_id"
+        )
+        continue
+
+      try:
+        ts = int(row[0].strip())
+      except ValueError:
+        rejected.append(
+            f"Row {row_num} | order_id={oid} | reason=Invalid timestamp"
+        )
+        continue
+
+      if ts <= 0:
+        rejected.append(
+            f"Row {row_num} | order_id={oid} | reason=Timestamp must be > 0"
+        )
+        continue
+
+      seen_ids.add(oid)
+      order = {
+          "timestamp": ts,
+          "order_id": oid,
+          "side": row[2].strip(),
+          "order_type": row[3].strip(),
+          "price": row[4].strip(),
+          "quantity": row[5].strip(),
+      }
+      accepted.append(order)
+
+  accepted.sort(key=lambda o: o["timestamp"])
+
+  with open(
+      "clean_orders.csv", "w", newline="", encoding="utf-8"
+  ) as clean_file:
+    fieldnames = [
+        "timestamp",
+        "order_id",
+        "side",
+        "order_type",
+        "price",
+        "quantity",
+    ]
+    writer = csv.DictWriter(clean_file, fieldnames=fieldnames)
+    writer.writeheader()
+    writer.writerows(accepted)
+
+  with open("rejected_orders.log", "w", encoding="utf-8") as log_file:
+    for entry in rejected:
+      log_file.write(entry + "\n")
+
+
+if __name__ == "__main__":
+  target_file = sys.argv[1] if len(sys.argv) > 1 else "data/raw_order.csv"
+  data_cleaner(target_file)
