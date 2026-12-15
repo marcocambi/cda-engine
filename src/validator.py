@@ -78,6 +78,19 @@ def data_cleaner(filepath="data/raw_order.csv"):
   with open("rejected_orders.log", "w", encoding="utf-8") as log_file:
     for entry in rejected:
       log_file.write(entry + "\n")
+    side = row[2].strip().upper()
+      if side not in {"BUY", "SELL"}:
+        rejected.append(
+            f"Row {row_num} | order_id={oid} | reason=Invalid side"
+        )  # Rejects any side other than BUY or SELL
+        continue
+
+      order_type = row[3].strip().upper()
+      if order_type not in {"LIMIT", "MARKET"}:
+        rejected.append(
+            f"Row {row_num} | order_id={oid} | reason=Invalid order_type"
+        )  # Rejects any order_type other than LIMIT or MARKET
+        continue
 
 
 if __name__ == "__main__":
