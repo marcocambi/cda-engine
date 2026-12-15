@@ -51,14 +51,14 @@ def data_cleaner(filepath="data/raw_order.csv"):
       if side not in {"BUY", "SELL"}:
         rejected.append(
             f"Row {row_num} | order_id={oid} | reason=Invalid side"
-        )  # Rejects any side other than BUY or SELL
+        )
         continue
 
       order_type = row[3].strip().upper()
       if order_type not in {"LIMIT", "MARKET"}:
         rejected.append(
             f"Row {row_num} | order_id={oid} | reason=Invalid order_type"
-        )  # Rejects any order_type other than LIMIT or MARKET
+        )
         continue
 
       seen_ids.add(oid)
@@ -95,7 +95,5 @@ def data_cleaner(filepath="data/raw_order.csv"):
 
 
 if __name__ == "__main__":
-  target_file = sys.argv[1] if len(sys.argv) > 1 else "data/raw_order.csv"
-  data_cleaner(target_file)
   target_file = sys.argv[1] if len(sys.argv) > 1 else "data/raw_order.csv"
   data_cleaner(target_file)
