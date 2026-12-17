@@ -1,12 +1,16 @@
 import csv
 import sys
-
+from decimal import Decimal as DE
 
 def data_cleaner(filepath="data/raw_order.csv"):
   accepted = []
   rejected = []
   seen_ids = set()
-
+  buy_tot = 0
+  sell_tot = 0
+  BUY = 0
+  SELL = 0
+  All_Price = []
   with open(filepath, "r", newline="", encoding="utf-8") as file:
     reader = csv.reader(file)
     for row_num, row in enumerate(reader, start=1):
@@ -46,13 +50,19 @@ def data_cleaner(filepath="data/raw_order.csv"):
             f"Row {row_num} | order_id={oid} | reason=Timestamp must be > 0"
         )
         continue
+        
 
       side = row[2].strip().upper()
       if side not in {"BUY", "SELL"}:
         rejected.append(
             f"Row {row_num} | order_id={oid} | reason=Invalid side"
         )
-        continue
+      else:
+        if side == "BUY":
+          BUY += 1
+        else:
+          SELL += 1
+        
 
       order_type = row[3].strip().upper()
       if order_type not in {"LIMIT", "MARKET"}:
@@ -66,16 +76,35 @@ def data_cleaner(filepath="data/raw_order.csv"):
         if price != "":
           rejected.append(
             f"Row {row_num} | order_id={oid} | reason=Invalid price"
-        )
-        continue
+          )
+          continue
       elif order_type == "LIMIT":
+        try:
+          price = DE(price)
+        except decimal.InvalidOperation:
+          rejected.append(
+            f"Row {row_num} | order_id={oid} | reason=Invalid price"
+          )
+          continue
+        All_Price.append(price)
         if price <= 0:
           rejected.append(
             f"Row {row_num} | order_id={oid} | reason=Invalid price"
         )
-        continue
+        else:
+          if side == "BUY":
+            buy_tot += price
+          else:
+            sell_tot += price
       
       quantity = row[5].strip()
+      try:
+        quantity = int(quantity)
+      except ValueError:
+        rejected.append(
+          f"Row {row_num} | order_id={oid} | reason=Invalid quantity"
+        )
+        continue
       if quantity <= 0:
         rejected.append(
           f"Row {row_num} | order_id={oid} | reason=Invalid quantity"
@@ -94,7 +123,15 @@ def data_cleaner(filepath="data/raw_order.csv"):
       accepted.append(order)
 
   accepted.sort(key=lambda o: o["timestamp"])
-
+  row_accepted = len(accepted)
+  row_rejected = len(rejected)
+  row_total = row_accepted + row_rejected
+  if BUY != 0:
+    buy_average = buy_tot/BUY
+  if SELL != 0:
+    sell_average = sell_tot/SELL
+  MAXIMUM = MAX(All_Price)
+  MINIMUM = MIN(All_Price)
   with open(
       "clean_orders.csv", "w", newline="", encoding="utf-8"
   ) as clean_file:
