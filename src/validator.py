@@ -61,6 +61,27 @@ def data_cleaner(filepath="data/raw_order.csv"):
         )
         continue
 
+      price = row[4].strip()
+      if order_type == "MARKET":
+        if price != "":
+          rejected.append(
+            f"Row {row_num} | order_id={oid} | reason=Invalid price"
+        )
+        continue
+      elif order_type == "LIMIT":
+        if price <= 0:
+          rejected.append(
+            f"Row {row_num} | order_id={oid} | reason=Invalid price"
+        )
+        continue
+      
+      quantity = row[5].strip()
+      if quantity <= 0:
+        rejected.append(
+          f"Row {row_num} | order_id={oid} | reason=Invalid quantity"
+        )
+        continue
+
       seen_ids.add(oid)
       order = {
           "timestamp": ts,
