@@ -50,7 +50,6 @@ Building the validator first makes these assumptions explicit in code, creates a
 
 ## Repository Structure
 
-```text
 cda-engine/
 ├── data/
 │   └── raw_order.csv
@@ -59,3 +58,80 @@ cda-engine/
 ├── .gitignore
 ├── LICENSE
 └── README.md
+
+## What the Code Does Right Now
+
+The entry point `data_cleaner(filepath="data/raw_order.csv")` executes a single-pass validation, aggregation, sorting, and export workflow:
+
+1. **Opens and reads the input CSV**: Opens `filepath` using `utf-8` with `csv.reader`, handles the first row as an optional/empty or `timestamp` header, and catches `FileNotFoundError` and `OSError` on read.
+2. **Applies sequential validation rules**: Evaluates column count, `order_id` presence and uniqueness, integer `timestamp > 0`, normalized `side` and `order_type`, `price` constraints (empty for `MARKET`, finite `decimal.Decimal > 0` for `LIMIT`), and integer `quantity > 0`.
+3. **Maintains rejection state without polluting IDs**: Appends formatted messages to `rejected` and skips to the next row on failure, so invalid rows do not get added to `accepted` or `seen_ids`.
+4. **Accumulates side and `LIMIT` metrics**: Increments `BUY`/`SELL` counts and total quantities, records `LIMIT` prices in `limit_prices`, and accumulates notional (`quantity * price`) and `LIMIT` quantities per side.
+5. **Protects against empty subsets**: Uses `try/except ValueError` for `LIMIT` min/max/mean and explicit zero checks (`N/A`) for per-side `LIMIT` average prices.
+6. **Sorts and writes artifacts**: Sorts `accepted` by `timestamp` ascending, writes `clean_orders.csv`, `rejected_orders.log`, and `validation_summary.txt` under an `OSError` guard, and prints the summary to stdout.
+
+## Validation Rules and Rejection Format
+
+Input files are expected to use the header `timestamp,order_id,side,order_type,price,quantity`. Failed rows are appended to `rejected_orders.log` in the format:
+
+Row <n> | order_id=<id> | reason=<reason>
+
+Rules enforced on each row:
+
+- **Columns**: Must contain exactly 6 fields; otherwise rejected with `Expected 6 columns` (attempting to extract `order_id` at index 1 if present).
+- **`order_id`**: Stripped string must be non-empty (`Empty order_id`) and not already present in `seen_ids` (`Duplicate order_id`).
+- **`timestamp`**: Must parse as an `int` (`Invalid timestamp`) and satisfy `ts > 0` (`Timestamp must be > 0`).
+- **`side`**: Stripped and uppercased; must be in `{"BUY", "SELL"}` (`Invalid side`).
+- **`order_type`**: Stripped and uppercased; must be in `{"LIMIT", "MARKET"}` (`Invalid order_type`).
+- **`price`**:
+  - For `MARKET`: must be `""` after stripping; any non-empty value is rejected (`Invalid price`).
+  - For `LIMIT`: must parse via `decimal.Decimal`, satisfy `price > 0`, and satisfy `price.is_finite()` (`Invalid price`).
+- **`quantity`**: Must parse as an `int` (`Invalid quantity`) and satisfy `quantity > 0` (`Invalid quantity`).
+
+## Statistics and Summary Calculations
+
+After reading the file, the validator computes:
+
+- **Row counts**: `Rows read` (`accepted + rejected`), `Rows accepted`, and `Rows rejected`.
+- **Total volumes**: Cumulative `BUY volume` and `SELL volume` across accepted orders (including both `LIMIT` and `MARKET` quantities).
+- **LIMIT price extremes and mean**: `min`, `max`, and arithmetic mean over `limit_prices` (or `N/A` if there are no valid `LIMIT` orders).
+- **Side-level LIMIT average prices**: `buy_tot / BUY_limit_qty` and `sell_tot / SELL_limit_qty` (or `N/A` when a side has zero accepted `LIMIT` quantity).
+
+## Output Artifacts
+
+Running the validator prints `summary` to stdout and writes three files in the current working directory:
+
+- `clean_orders.csv`: CSV with header `timestamp,order_id,side,order_type,price,quantity` containing accepted orders sorted by ascending `timestamp`.
+- `rejected_orders.log`: Plain-text log with one rejection entry per invalid row.
+- `validation_summary.txt`: Plain-text snapshot of the counts, volumes, and `LIMIT` price statistics printed to the terminal.
+
+## Running Locally
+
+From the repository root in PowerShell (or another terminal):
+
+git clone https://github.com/marcocambi/cda-engine.git
+cd cda-engine
+python src/validator.py data/raw_order.csv
+
+If `python` is not registered on your `PATH` in Windows, use the Python launcher:
+
+py src/validator.py data/raw_order.csv
+
+After running, you can inspect the generated outputs from PowerShell:
+
+dir
+Get-Content clean_orders.csv
+Get-Content rejected_orders.log
+Get-Content validation_summary.txt
+
+## Smoke Testing and Edge Cases
+
+`data/raw_order.csv` acts as a quick local sanity check covering missing/extra columns, empty and duplicate `order_id` values, zero/negative/non-integer/float timestamps, invalid `side` and `order_type` labels, `MARKET` orders with prices, `LIMIT` orders with missing/zero/negative prices, invalid quantities, and out-of-order timestamps.
+
+## Known Limitations and Next Steps
+
+- **Fixed output location & git hygiene**: Output files are written directly to the current working directory rather than a configurable output path; keep generated CSV/log/txt artifacts out of version control unless intentionally snapshotted.
+- **Header & encoding edge cases**: Leading blank rows before the header or UTF-8 BOM (`utf-8-sig`) inputs can affect header detection.
+- **Non-atomic writes**: If a later output file fails with `OSError`, earlier output files may already have been written or truncated.
+- **Decimal formatting**: `LIMIT mean`, `BUY avg price`, and `SELL avg price` are emitted without display quantization/rounding.
+- **Future modularization**: Separate pure validation/aggregation from file I/O to add `pytest` unit tests, then build the `Order`, `Book`, and matching modules.
