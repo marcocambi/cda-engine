@@ -12,6 +12,8 @@ def data_cleaner(filepath="data/raw_order.csv"):
   SELL = 0
   SELL_qty = 0
   BUY_qty = 0
+  SELL_limit_qty = 0
+  BUY_limit_qty = 0
   limit_prices = []
   with open(filepath, "r", newline="", encoding="utf-8") as file:
     reader = csv.reader(file)
@@ -111,9 +113,16 @@ def data_cleaner(filepath="data/raw_order.csv"):
       if side == "BUY":
         BUY += 1
         BUY_qty += quantity
+        if order_type == "LIMIT":
+          buy_tot += quantity*price
+          BUY_limit_qty += quantity
       else:
         SELL += 1
         SELL_qty += quantity
+        if order_type == "LIMIT":
+          sell_tot += quantity*price
+          SELL_limit_qty += quantity
+          
       if order_type == "LIMIT":
         limit_prices.append(price)
 
@@ -132,18 +141,20 @@ def data_cleaner(filepath="data/raw_order.csv"):
   row_accepted = len(accepted)
   row_rejected = len(rejected)
   row_total = row_accepted + row_rejected
-  if BUY != 0:
-    buy_average = buy_tot/BUY
-  if SELL != 0:
-    sell_average = sell_tot/SELL
+  if BUY_limit_qty != 0:
+    buy_average = buy_tot/BUY_limit_qty
+  if SELL_limit_qty != 0:
+    sell_average = sell_tot/SELL_limit_qty
   try:
     MAXIMUM = max(limit_prices)
     MINIMUM = min(limit_prices)
+    MEAN = sum(limit_prices)/len(limit_prices)
   except ValueError:
     MAXIMUM = "N/A"
     MINIMUM = "N/A"
+    MEAN = "N/A"
   with open(
-      "clean_orders.csv", "w", newline="", encoding="utf-8"
+    "clean_orders.csv", "w", newline="", encoding="utf-8"
   ) as clean_file:
     fieldnames = [
         "timestamp",
