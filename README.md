@@ -1,4 +1,4 @@
-# Continuous Double Auction (CDA) Matching Engine & Zero-Intelligence Market Simulator
+# Continuous Double Auction (CDA) Matching Engine & Zero-Intelligence Market Simulator 2026-
 [![Python Version](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
