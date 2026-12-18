@@ -111,20 +111,29 @@ Running the validator prints `summary` to stdout and writes three files in the c
 
 From the repository root in PowerShell (or another terminal):
 
+```text
 git clone https://github.com/marcocambi/cda-engine.git
 cd cda-engine
 python src/validator.py data/raw_order.csv
+```
 
 If `python` is not registered on your `PATH` in Windows, use the Python launcher:
 
+```text
 py src/validator.py data/raw_order.csv
+```
 
 After running, you can inspect the generated outputs from PowerShell:
 
+```text
 dir
+
 Get-Content clean_orders.csv
+
 Get-Content rejected_orders.log
+
 Get-Content validation_summary.txt
+```
 
 ## Smoke Testing and Edge Cases
 
