@@ -16,7 +16,7 @@ def data_cleaner(filepath="data/raw_order.csv"):
   BUY_limit_qty = 0
   limit_prices = []
   try:
-    with open(filepath, "r", newline="", encoding="utf-8") as file:
+    with open(filepath, "r", newline="", encoding="utf-8-sig") as file:
       reader = csv.reader(file)
       header_skipped = False
       for row_num, row in enumerate(reader, start=1):
@@ -91,17 +91,11 @@ def data_cleaner(filepath="data/raw_order.csv"):
                 f"Row {row_num} | order_id={oid} | reason=Invalid price"
             )
             continue
-          if price <= 0:
+          if not price.is_finite() or price <= 0:
             rejected.append(
                 f"Row {row_num} | order_id={oid} | reason=Invalid price"
             )
             continue
-          else:
-            if not price.is_finite():
-              rejected.append(
-                  f"Row {row_num} | order_id={oid} | reason=Invalid price"
-              )
-              continue
 
         try:
           quantity = int(row[5].strip())
