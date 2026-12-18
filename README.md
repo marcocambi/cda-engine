@@ -50,6 +50,7 @@ Building the validator first makes these assumptions explicit in code, creates a
 
 ## Repository Structure
 
+```text
 cda-engine/
 ├── data/
 │   └── raw_order.csv
@@ -58,6 +59,7 @@ cda-engine/
 ├── .gitignore
 ├── LICENSE
 └── README.md
+```
 
 ## What the Code Does Right Now
 
