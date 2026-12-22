@@ -76,7 +76,9 @@ The entry point `data_cleaner(filepath="data/raw_order.csv")` executes a single-
 
 Input files are expected to use the header `timestamp,order_id,side,order_type,price,quantity`. Failed rows are appended to `rejected_orders.log` in the format:
 
+```text
 Row <n> | order_id=<id> | reason=<reason>
+```
 
 Rules enforced on each row:
 
