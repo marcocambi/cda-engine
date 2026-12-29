@@ -1,13 +1,16 @@
 import csv
 import sys
 import decimal
+from pathlib import Path
 
-def data_cleaner(filepath="data/raw_order.csv"):
+def data_cleaner(filepath="data/raw_order.csv",output_dir="."):
+  out_path = Path(output_dir)
+  out_path.mkdir(parents=True, exist_ok=True)
   accepted = []
   rejected = []
   seen_ids = set()
-  buy_tot = 0
-  sell_tot = 0
+  buy_tot = decimal.Decimal("0")
+  sell_tot = decimal.Decimal("0")
   BUY = 0
   SELL = 0
   SELL_qty = 0
@@ -176,10 +179,12 @@ def data_cleaner(filepath="data/raw_order.csv"):
       f"BUY avg price : {buy_average}",
       f"SELL avg price: {sell_average}",
   ])
-
+  clean_file_path = out_path / "clean_orders.csv"
+  log_file_path = out_path / "rejected_orders.log"
+  summary_file_path = out_path / "validation_summary.txt"
   try:
     with open(
-        "clean_orders.csv", "w", newline="", encoding="utf-8"
+        clean_file_path, "w", newline="", encoding="utf-8"
     ) as clean_file:
       fieldnames = [
           "timestamp",
@@ -193,11 +198,11 @@ def data_cleaner(filepath="data/raw_order.csv"):
       writer.writeheader()
       writer.writerows(accepted)
 
-    with open("rejected_orders.log", "w", encoding="utf-8") as log_file:
+    with open(log_file_path, "w", encoding="utf-8") as log_file:
       for entry in rejected:
         log_file.write(entry + "\n")
 
-    with open("validation_summary.txt", "w", encoding="utf-8") as summary_file:
+    with open(summary_file_path, "w", encoding="utf-8") as summary_file:
       summary_file.write(summary + "\n")
   except OSError as e:
     print(f"Errore nella scrittura dei file di output: {e}")
