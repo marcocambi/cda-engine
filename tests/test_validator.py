@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
   sys.path.insert(0,str(ROOT))
 
-from src.validator import data cleaner, validate_rows
+from src.validator import data_cleaner, validate_rows
 
 def test_validate_rows_accepts_and_sorts_valid_orders():
     rows = [
